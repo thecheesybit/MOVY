@@ -101,6 +101,15 @@ public final class Prefs {
         sp.edit().putBoolean("hudEnabled", on).apply();
     }
 
+    /** Phone player HUD subtitle size: 0 small, 1 medium (default), 2 large. */
+    public int hudSubSize() {
+        return Math.max(0, Math.min(2, sp.getInt("hudSubSize", 1)));
+    }
+
+    public void setHudSubSize(int step) {
+        sp.edit().putInt("hudSubSize", Math.max(0, Math.min(2, step))).apply();
+    }
+
     /** Movy's own watch records (WatchHistory JSON); kept by Clear Cache and Sign Out. */
     public String watchHistory() {
         return sp.getString("watchHistory", "[]");

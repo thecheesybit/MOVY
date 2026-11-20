@@ -54,3 +54,29 @@ test('speed and aspect cycle', () => {
   assert.equal(H.nextFit('contain'), 'cover');
   assert.equal(H.nextFit('fill'), 'contain');
 });
+
+test('subFont: medium by default, three steps, never larger than 28px', () => {
+  assert.equal(H.subFont(1), 'clamp(14px,4.4vh,22px)');
+  assert.equal(H.subFont(undefined), H.subFont(1));
+  assert.equal(H.subFont(9), H.subFont(1));
+  assert.match(H.subFont(2), /28px\)$/);
+});
+
+test('matchKind finds the site buttons for subtitles, servers and quality', () => {
+  assert.ok(H.matchKind('Subtitles', 'subs'));
+  assert.ok(H.matchKind('vjs-captions-button', 'subs'));
+  assert.ok(H.matchKind('CC', 'subs'));
+  assert.ok(!H.matchKind('Subscribe', 'subs'));
+  assert.ok(H.matchKind('Change server', 'servers'));
+  assert.ok(H.matchKind('Source 2', 'servers'));
+  assert.ok(H.matchKind('1080p', 'quality'));
+  assert.ok(H.matchKind('Settings', 'quality'));
+  assert.ok(!H.matchKind('Play', 'quality'));
+  assert.ok(!H.matchKind('x'.repeat(300) + 'server', 'servers'));
+});
+
+test('trackRows lists only subtitle and caption tracks with their state', () => {
+  const rows = H.trackRows([{ kind: 'metadata' }, { kind: 'subtitles', label: 'English', mode: 'showing' }, { kind: 'captions', language: 'fr', mode: 'disabled' }, { kind: 'subtitles', mode: 'hidden' }]);
+  assert.deepEqual(rows, [{ i: 1, label: 'English', on: true }, { i: 2, label: 'fr', on: false }, { i: 3, label: 'Track 3', on: false }]);
+  assert.deepEqual(H.trackRows(null), []);
+});

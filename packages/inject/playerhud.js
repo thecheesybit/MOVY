@@ -1,8 +1,9 @@
 // Movy player HUD: a VLC-style touch layer over the main <video> of any frame (phone/tablet shell only).
 // Wrapped by CosmeticBridge as (function(){ var MOVY_HUD={enabled, hide:[...], fs:[...]}; <this file> })();
 // A single tap on the picture only shows or hides the controls (never play/pause); double tap seeks or toggles;
-// horizontal drag scrubs. Brightness (left) and volume (right) vertical swipes are native and arrive as pointercancel.
-// "Site menu" hands touches back to the site's own bars (subtitles, quality, servers) for a while.
+// horizontal drag scrubs. Brightness (left) and volume (right) vertical swipes are native and arrive as pointercancel;
+// they are switched off while a panel, the site's menu or the lock is up. Top right: Subtitles (tracks + size), Servers,
+// More (speed, picture, quality); Servers / Quality / "Choose subtitles" press the site's own button for that menu.
 // Pure helpers are exported for node --test when loaded as a CommonJS module.
 (function (root) {
   'use strict';
@@ -69,7 +70,36 @@
     return FITS[(i + 1) % FITS.length];
   }
 
-  var api = { isMainVideo: isMainVideo, fmt: fmt, zone: zone, dragKind: dragKind, isTap: isTap, scrubTarget: scrubTarget, nextRate: nextRate, nextFit: nextFit };
+  /** Subtitle size steps (S, M, L): scale with the screen height but stay readable and never huge on a phone. */
+  var SUB_SIZES = ['clamp(12px,3.6vh,18px)', 'clamp(14px,4.4vh,22px)', 'clamp(16px,5.6vh,28px)'];
+  function subFont(step) {
+    return SUB_SIZES[step >= 0 && step < SUB_SIZES.length ? step : 1];
+  }
+
+  /** Does a site control's text (aria-label, title, text, class) name this kind of menu? subs | servers | quality */
+  var KINDS = {
+    subs: /subtit|caption|\bcc\b|\bsubs?\b/i,
+    servers: /server|source|mirror|provider/i,
+    quality: /quality|resolution|\b(2160|1080|720|480|360)p?\b|\bhd\b|settings|gear|cog/i
+  };
+  function matchKind(text, kind) {
+    var re = KINDS[kind];
+    return !!re && typeof text === 'string' && text.length < 200 && re.test(text);
+  }
+
+  /** The subtitle tracks the browser itself knows (textTracks), for the Tracks panel: [{ i, label, on }]. */
+  function trackRows(tracks) {
+    var out = [];
+    for (var i = 0; tracks && i < tracks.length; i++) {
+      var t = tracks[i];
+      if (!t || (t.kind !== 'subtitles' && t.kind !== 'captions')) continue;
+      out.push({ i: i, label: t.label || t.language || 'Track ' + (out.length + 1), on: t.mode === 'showing' });
+    }
+    return out;
+  }
+
+  var api = { isMainVideo: isMainVideo, fmt: fmt, zone: zone, dragKind: dragKind, isTap: isTap, scrubTarget: scrubTarget, nextRate: nextRate, nextFit: nextFit,
+    subFont: subFont, matchKind: matchKind, trackRows: trackRows, RATES: RATES };
   if (typeof module === 'object' && module && module.exports) { module.exports = api; return; }
 
   // ---- runtime ----
@@ -88,6 +118,8 @@
   var siteTimer = 0, hideTimer = 0, lockTimer = 0, raf = 0, pollTimer = 0;
   var fit = 'contain';
   var showRemaining = false;
+  var subSize = 1; // Medium; the app keeps the choice (MovyAdblock.hudSubSize)
+  try { if (root.MovyAdblock && root.MovyAdblock.hudSubSize) subSize = root.MovyAdblock.hudSubSize(); } catch (e) { /* default */ }
   var hideStyle = null;
   var seekAccum = 0, seekAccumAt = 0;
 
@@ -98,32 +130,49 @@
     fwd10: 'M12 5V1l5 5-5 5V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z',
     lock: 'M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zM10 7a2 2 0 0 1 4 0v2h-4z',
     fs: 'M5 5h5v2H7v3H5zM14 5h5v5h-2V7h-3zM5 14h2v3h3v2H5zM17 14h2v5h-5v-2h3z',
-    menu: 'M4 6h16v2H4zM4 11h16v2H4zM4 16h16v2H4z'
+    cc: 'M19 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm-8 7H9.5v-.5h-2v3h2V13H11v1a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1zm7 0h-1.5v-.5h-2v3h2V13H18v1a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1z',
+    servers: 'M4 4h16v6H4zM4 14h16v6H4zM7 6.5h2v1H7zM7 16.5h2v1H7z',
+    more: 'M12 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+    fit: 'M3 5h18v14H3zM5 7v10h14V7zM8 9h2v2H8zM14 13h2v2h-2z'
   };
 
-  function svg(path) {
-    return '<svg viewBox="0 0 24 24" width="28" height="28" fill="#fff"><path d="' + path + '"/></svg>';
+  function svg(path, size) {
+    var s = size || 26;
+    return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="#fff"><path d="' + path + '"/></svg>';
   }
 
+  // Layout after VLC for Android: the picture stays clear; top right holds the few things a viewer picks during a film
+  // (subtitles, servers, more), the bottom only the time line with lock (left) and aspect ratio (right). Choices open in a
+  // side panel over the picture, one tap away, and close by tapping the picture.
   var CSS = ':host{all:initial}' +
-    '.layer{position:fixed;left:0;top:0;right:0;bottom:0;touch-action:none;user-select:none;-webkit-user-select:none;font:600 14px/1 system-ui,sans-serif;color:#fff;-webkit-tap-highlight-color:transparent}' +
+    '.layer{position:fixed;left:0;top:0;right:0;bottom:0;touch-action:none;user-select:none;-webkit-user-select:none;font:600 14px/1.2 system-ui,sans-serif;color:#fff;-webkit-tap-highlight-color:transparent}' +
     '.layer.site{pointer-events:none}' +
     '.fade{opacity:0;transition:opacity .15s;pointer-events:none}.fade.on{opacity:1}.fade.on [data-ctl]{pointer-events:auto}' +
-    '.shade{position:absolute;left:0;right:0;bottom:0;height:45%;background:linear-gradient(transparent,rgba(0,0,0,.65))}' +
+    '.shade{position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(transparent,rgba(0,0,0,.65))}' +
+    '.shadeT{position:absolute;left:0;right:0;top:0;height:28%;background:linear-gradient(rgba(0,0,0,.55),transparent)}' +
+    '.top{position:absolute;top:0;right:0;padding:8px 12px;display:flex;gap:6px;align-items:center}' +
     '.center{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:center;align-items:center;gap:48px}' +
     'button{all:unset;box-sizing:border-box;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;padding:6px}' +
     'button.big{width:72px;height:72px;background:rgba(0,0,0,.5)}button.big svg{width:40px;height:40px}' +
-    '.bottom{position:absolute;left:0;right:0;bottom:0;padding:0 16px 10px}' +
-    '.bar{display:flex;align-items:center;gap:10px}.bar span{min-width:44px;text-align:center}' +
-    '.track{position:relative;flex:1;height:44px;touch-action:none}' +
-    '.rail{position:absolute;left:0;right:0;top:20px;height:4px;border-radius:2px;background:rgba(255,255,255,.3)}' +
+    'button.pill{border-radius:22px;padding:6px 12px;gap:6px;background:rgba(0,0,0,.35);font:600 13px/1 system-ui,sans-serif}' +
+    '.bottom{position:absolute;left:0;right:0;bottom:0;padding:0 16px 6px}' +
+    '.bar{display:flex;align-items:center;gap:10px}.bar span{min-width:44px;text-align:center;font-variant-numeric:tabular-nums}' +
+    '.track{position:relative;flex:1;height:40px;touch-action:none}' +
+    '.rail{position:absolute;left:0;right:0;top:18px;height:4px;border-radius:2px;background:rgba(255,255,255,.3)}' +
     '.buf,.cur{position:absolute;left:0;top:0;bottom:0;border-radius:2px;width:0}.buf{background:rgba(255,255,255,.45)}.cur{background:#ff8800}' +
-    '.knob{position:absolute;top:14px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#ff8800}' +
-    '.row{display:flex;justify-content:space-between;align-items:center;margin-top:2px}.row .grp{display:flex;gap:4px;align-items:center}' +
-    'button.txt{border-radius:8px;padding:6px 10px;font:600 14px/1 system-ui,sans-serif;color:#fff}' +
+    '.knob{position:absolute;top:12px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#ff8800}' +
+    '.row{display:flex;justify-content:space-between;align-items:center}' +
     '.label{position:absolute;left:50%;top:22%;transform:translateX(-50%);padding:8px 14px;border-radius:8px;background:rgba(0,0,0,.7);font-size:20px;opacity:0;transition:opacity .15s;pointer-events:none}.label.on{opacity:1}' +
     '.unlock{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(0,0,0,.6);border-radius:24px;padding:10px 18px;opacity:0;pointer-events:none;transition:opacity .15s}.unlock.on{opacity:1;pointer-events:auto}' +
-    '.done{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.7);border-radius:24px;padding:10px 20px;display:none;pointer-events:auto}.layer.site .done{display:block}';
+    '.done{position:absolute;left:50%;transform:translateX(-50%);top:10px;background:rgba(0,0,0,.75);border-radius:20px;padding:9px 16px;display:none;pointer-events:auto}.layer.site .done{display:block}' +
+    '.sheet{position:absolute;top:0;right:0;bottom:0;width:min(340px,48vw);background:rgba(18,18,20,.94);transform:translateX(100%);transition:transform .18s ease-out;overflow-y:auto;touch-action:pan-y;padding:14px 16px 20px;box-sizing:border-box}' +
+    '.sheet.on{transform:none}' +
+    '.sheet h3{margin:14px 0 6px;font:700 12px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.55)}.sheet h3:first-child{margin-top:4px}' +
+    '.opt{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 10px;border-radius:10px;font:500 15px/1.2 system-ui,sans-serif}' +
+    '.opt.on{background:rgba(255,136,0,.18);color:#ffb15c}.opt.on::after{content:"\\2713";margin-left:8px}' +
+    '.opt .sub{display:block;font-size:12px;color:rgba(255,255,255,.55);margin-top:2px}' +
+    '.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{min-width:52px;min-height:40px;padding:0 12px;border-radius:20px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font:600 14px/1 system-ui,sans-serif}' +
+    '.chip.on{background:#ff8800;color:#000}';
 
   function mk(tag, cls, parent, html) {
     var e = doc.createElement(tag);
@@ -149,11 +198,16 @@
     ui.label = mk('div', 'label', layer);
     var fade = ui.fade = mk('div', 'fade layer', layer);
     fade.style.pointerEvents = 'none';
+    mk('div', 'shadeT', fade);
     mk('div', 'shade', fade);
+    var top = mk('div', 'top', fade);
+    btn(top, 'tracks', svg(ICON.cc, 22) + '<span>Subtitles</span>', 'pill');
+    btn(top, 'servers', svg(ICON.servers, 20) + '<span>Servers</span>', 'pill');
+    btn(top, 'more', svg(ICON.more, 24));
     var center = mk('div', 'center', fade);
-    btn(center, 'back', svg(ICON.back10));
+    btn(center, 'back', svg(ICON.back10, 28));
     ui.play = btn(center, 'play', svg(ICON.play), 'big');
-    btn(center, 'fwd', svg(ICON.fwd10));
+    btn(center, 'fwd', svg(ICON.fwd10, 28));
     var bottom = mk('div', 'bottom', fade);
     var bar = mk('div', 'bar', bottom);
     ui.cur = mk('span', '', bar, '0:00');
@@ -166,17 +220,85 @@
     ui.dur = mk('span', '', bar, '0:00');
     ui.dur.setAttribute('data-ctl', 'dur');
     var row = mk('div', 'row', bottom);
-    var g1 = mk('div', 'grp', row), g2 = mk('div', 'grp', row);
-    btn(g1, 'lock', svg(ICON.lock));
-    ui.rate = btn(g1, 'rate', '1x', 'txt');
-    ui.fit = btn(g1, 'fit', 'Fit', 'txt');
-    btn(g2, 'fs', svg(ICON.fs));
-    btn(g2, 'site', svg(ICON.menu) + '<span style="margin-left:6px">Subtitles · Quality · Servers</span>', 'txt');
+    btn(row, 'lock', svg(ICON.lock, 24));
+    ui.fit = btn(row, 'fit', svg(ICON.fit, 24));
     ui.unlock = mk('div', 'unlock', layer, 'Tap to unlock');
     ui.unlock.setAttribute('data-ctl', 'unlock');
-    ui.done = mk('div', 'done', layer, 'Done');
+    ui.done = mk('div', 'done', layer, '✓ Done');
     ui.done.setAttribute('data-ctl', 'done');
+    ui.sheet = mk('div', 'sheet', layer);
     wire(layer);
+  }
+
+  // ---- side panel (Subtitles, More) ----
+  var sheetKind = '';
+
+  function opt(parent, key, text, sub, on) {
+    var o = mk('div', 'opt' + (on ? ' on' : ''), parent);
+    o.setAttribute('data-ctl', key);
+    var t = mk('span', '', o);
+    t.textContent = text;
+    if (sub) { var s = mk('span', 'sub', t); s.textContent = sub; }
+    return o;
+  }
+
+  function chips(parent, keyPrefix, labels, current) {
+    var c = mk('div', 'chips', parent);
+    for (var i = 0; i < labels.length; i++) {
+      var ch = mk('div', 'chip' + (i === current ? ' on' : ''), c);
+      ch.setAttribute('data-ctl', keyPrefix + i);
+      ch.textContent = labels[i];
+    }
+  }
+
+  function heading(text) { mk('h3', '', ui.sheet).textContent = text; }
+
+  function fillSheet() {
+    var s = ui.sheet;
+    s.textContent = '';
+    if (sheetKind === 'tracks') {
+      heading('Subtitles');
+      var rows = trackRows(video && video.textTracks);
+      if (rows.length) {
+        var anyOn = false;
+        for (var i = 0; i < rows.length; i++) anyOn = anyOn || rows[i].on;
+        opt(s, 'trk:-1', 'Off', '', !anyOn);
+        for (var j = 0; j < rows.length; j++) opt(s, 'trk:' + rows[j].i, rows[j].label, '', rows[j].on);
+      }
+      opt(s, 'site:subs', rows.length ? 'More subtitles…' : 'Choose subtitles…', 'Opens the player’s own list', false);
+      heading('Subtitle size');
+      chips(s, 'sz:', ['Small', 'Medium', 'Large'], subSize);
+    } else if (sheetKind === 'more') {
+      heading('Playback speed');
+      var r = video ? video.playbackRate || 1 : 1, cur = -1;
+      for (var k = 0; k < RATES.length; k++) if (Math.abs(RATES[k] - r) < 0.01) cur = k;
+      chips(s, 'rate:', RATES.map(function (x) { return x + '×'; }), cur);
+      heading('Picture');
+      chips(s, 'fit:', ['Fit', 'Fill', 'Stretch'], FITS.indexOf(fit));
+      heading('Player');
+      opt(s, 'site:quality', 'Quality…', 'Opens the player’s own settings', false);
+      opt(s, 'site:servers', 'Servers…', 'Switch the video source', false);
+      opt(s, 'fs', fsEl() ? 'Exit full screen' : 'Full screen', '', false);
+    }
+  }
+
+  function openSheet(kind) {
+    sheetKind = kind;
+    fillSheet();
+    ui.sheet.classList.add('on');
+    clearTimeout(hideTimer);
+    visible = false;
+    ui.fade.classList.remove('on'); // like VLC: the controls step back while a panel is open
+    lastTap = null;
+    gestures();
+  }
+
+  function closeSheet() {
+    if (!sheetKind) return false;
+    sheetKind = '';
+    ui.sheet.classList.remove('on');
+    gestures();
+    return true;
   }
 
   // ---- state helpers ----
@@ -220,8 +342,6 @@
     var b = 0;
     try { for (var i = 0; i < video.buffered.length; i++) if (video.buffered.start(i) <= c && video.buffered.end(i) >= c) b = video.buffered.end(i); } catch (e) { /* none */ }
     ui.buf.style.width = (d > 0 && d !== Infinity ? Math.min(1, b / d) : 0) * 100 + '%';
-    ui.rate.textContent = (video.playbackRate || 1) + 'x';
-    ui.fit.textContent = fit === 'contain' ? 'Fit' : fit === 'cover' ? 'Fill' : 'Stretch';
   }
 
   function loop() {
@@ -258,6 +378,8 @@
       e.stopPropagation();
       var c = ctl(e);
       if (locked && !(c && c.getAttribute('data-ctl') === 'unlock')) { showUnlock(); return; }
+      // a panel is open (its own touches never get here): a touch anywhere else only closes it
+      if (sheetKind) { down = { closeSheet: true, id: e.pointerId }; return; }
       if (c) { down = { ctl: c, id: e.pointerId, x: e.clientX, y: e.clientY }; if (c.getAttribute('data-ctl') === 'seek') { startSeekDrag(e); } return; }
       down = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId, start: video.currentTime, kind: '' };
     });
@@ -279,12 +401,33 @@
       down = null;
       if (!d || e.pointerId !== d.id) return;
       e.stopPropagation();
-      if (d.ctl) { press(d.ctl.getAttribute('data-ctl')); return; }
+      if (d.closeSheet) { closeSheet(); setVisible(true); return; } // back to the controls, as VLC does
+      if (d.ctl) {
+        // a row is pressed only when the finger did not scroll the panel
+        if (Math.abs(e.clientX - d.x) > SLOP || Math.abs(e.clientY - d.y) > SLOP) return;
+        press(d.ctl.getAttribute('data-ctl'));
+        return;
+      }
       if (scrubbing) { setScrub(false); setVisible(true); return; }
       if (d.kind === 'vertical' || !isTap(e.clientX - d.x, e.clientY - d.y, Date.now() - d.t)) return;
       onTap(e.clientX);
     });
     layer.addEventListener('pointercancel', function () { down = null; if (scrubbing) setScrub(false); });
+    // the panel scrolls natively (touch-action: pan-y); the browser then cancels the row press, which is what we want
+    ui.sheet.addEventListener('pointerdown', function (e) { e.stopPropagation(); }, false);
+    ui.sheet.addEventListener('pointerdown', function (e) {
+      if (!video) return;
+      var c = ctl(e);
+      down = c ? { ctl: c, id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+    }, true);
+    ui.sheet.addEventListener('pointerup', function (e) {
+      var d = down;
+      down = null;
+      e.stopPropagation();
+      if (!d || !d.ctl || e.pointerId !== d.id) return;
+      if (Math.abs(e.clientX - d.x) > SLOP || Math.abs(e.clientY - d.y) > SLOP) return;
+      press(d.ctl.getAttribute('data-ctl'));
+    }, false);
   }
 
   function startSeekDrag(e) {
@@ -336,23 +479,82 @@
   function setLocked(on) {
     locked = on;
     ui.unlock.classList.remove('on');
+    closeSheet();
     if (on) { setVisible(false); showUnlock(); } else setVisible(true);
+    gestures();
   }
 
   function press(k) {
     if (!video) return;
-    if (k === 'play') toggle();
-    else if (k === 'back') seekBy(-10);
-    else if (k === 'fwd') seekBy(10);
-    else if (k === 'lock') { setLocked(true); return; }
-    else if (k === 'unlock') { setLocked(false); return; }
-    else if (k === 'rate') video.playbackRate = nextRate(video.playbackRate || 1);
-    else if (k === 'fit') { fit = nextFit(fit); applyFit(); }
-    else if (k === 'dur') showRemaining = !showRemaining;
-    else if (k === 'fs') toggleFullscreen();
-    else if (k === 'site') { enterSite(); return; }
-    else if (k === 'done') { exitSite(); return; }
+    var arg = k.indexOf(':') > 0 ? k.slice(k.indexOf(':') + 1) : '';
+    var key = arg ? k.slice(0, k.indexOf(':')) : k;
+    if (key === 'play') toggle();
+    else if (key === 'back') seekBy(-10);
+    else if (key === 'fwd') seekBy(10);
+    else if (key === 'lock') { setLocked(true); return; }
+    else if (key === 'unlock') { setLocked(false); return; }
+    else if (key === 'fit' && !arg) { fit = nextFit(fit); applyFit(); flash(fit === 'contain' ? 'Fit' : fit === 'cover' ? 'Fill' : 'Stretch'); }
+    else if (key === 'dur') showRemaining = !showRemaining;
+    else if (key === 'fs') { closeSheet(); toggleFullscreen(); }
+    else if (key === 'tracks' || key === 'more') { openSheet(key); return; }
+    else if (key === 'servers') { enterSite('servers'); return; }
+    else if (key === 'site') { closeSheet(); enterSite(arg); return; }
+    else if (key === 'done') { exitSite(); return; }
+    else if (key === 'trk') { pickTrack(+arg); fillSheet(); return; }
+    else if (key === 'sz') { setSubSize(+arg); fillSheet(); return; }
+    else if (key === 'rate') { video.playbackRate = RATES[+arg] || 1; fillSheet(); return; }
+    else if (key === 'fit') { fit = FITS[+arg] || 'contain'; applyFit(); fillSheet(); return; }
     setVisible(true);
+  }
+
+  function pickTrack(i) {
+    var tt = video.textTracks;
+    for (var j = 0; tt && j < tt.length; j++) {
+      if (tt[j].kind === 'subtitles' || tt[j].kind === 'captions') tt[j].mode = j === i ? 'showing' : 'disabled';
+    }
+  }
+
+  // ---- subtitle size: the browser's captions (::cue) and the site's own subtitle box ----
+  var SUBMARK = 'data-movy-sub';
+  var subStyle = null;
+
+  function setSubSize(step) {
+    subSize = step;
+    try { if (root.MovyAdblock && root.MovyAdblock.setHudSubSize) root.MovyAdblock.setHudSubSize(step); } catch (e) { /* not kept */ }
+    applySubSize();
+    flash(['Small', 'Medium', 'Large'][step] + ' subtitles');
+  }
+
+  function applySubSize() {
+    if (!subStyle) {
+      subStyle = doc.createElement('style');
+      (doc.head || doc.documentElement).appendChild(subStyle);
+    }
+    var f = subFont(subSize);
+    subStyle.textContent = '::cue{font-size:' + f + '!important;line-height:1.25!important}\n' +
+      '[' + SUBMARK + '],[' + SUBMARK + '] *{font-size:' + f + '!important;line-height:1.25!important}';
+  }
+
+  /** Marks the site's subtitle boxes drawn over the picture (text only, no controls) so the size applies to them. */
+  function markSubs(target) {
+    if (!target || !target.isConnected) return;
+    var tr = target.getBoundingClientRect();
+    var subs = subtitleEls();
+    for (var i = 0; i < subs.length; i++) {
+      var r = subs[i].getBoundingClientRect();
+      var over = r.right > tr.left && r.left < tr.right && r.bottom > tr.top && r.top < tr.bottom + 4;
+      if (over && !subs[i].hasAttribute(SUBMARK) && !subs[i].closest('[' + SUBMARK + ']')) subs[i].setAttribute(SUBMARK, '1');
+    }
+  }
+
+  // ---- brightness / volume swipes (native) stay off while a panel, the site's menu or the lock is up ----
+  var gestTimer = 0;
+  function gestures() {
+    var block = !!(video && (sheetKind || siteMode || locked));
+    clearInterval(gestTimer); gestTimer = 0;
+    var tell = function () { try { if (root.MovyAdblock && root.MovyAdblock.hudGestures) root.MovyAdblock.hudGestures(block); } catch (e) { /* old app */ } };
+    tell();
+    if (block) gestTimer = setInterval(tell, 5000); // the app lets a block lapse after 15 s unless it is renewed
   }
 
   function applyFit() { if (video) video.style.setProperty('object-fit', fit, 'important'); }
@@ -423,6 +625,7 @@
   function scanHide() {
     var target = hideTarget;
     if (!target || !target.isConnected) return;
+    markSubs(target);
     var tr = target.getBoundingClientRect();
     if (!(tr.width > 0 && tr.height > 0)) return;
     var subs = subtitleEls();
@@ -503,10 +706,12 @@
     var what = e.data && e.data.__movyHud;
     if (!what || !e.source) return;
     if (what === 'touch') { touchSite(); return; }
+    if (what === 'open') { if (!video && !openSiteMenu(String(e.data.kind || ''))) tellParentOpen(e.data.kind); return; }
     var frames = doc.querySelectorAll('iframe'), f = null;
     for (var i = 0; i < frames.length; i++) if (frames[i].contentWindow === e.source) f = frames[i];
     if (!f || video) return;
     relayFrame = what === 'off' ? null : f;
+    if (what !== 'off') { applySubSize(); markSubs(f); }
     hideLocal(what === 'on', f);
     keepAwake(what === 'site');
     tellParent(what);
@@ -517,20 +722,50 @@
   }, true);
 
   // ---- site mode ----
-  function enterSite() {
+  // Our controls step aside and the site's own bars come back. With a kind (subs, servers, quality) the site's matching
+  // button is pressed for the viewer, so its list opens straight away instead of hunting for it in two overlapping bars.
+  function enterSite(kind) {
     siteMode = true;
+    closeSheet();
     setVisible(false);
     ui.layer.classList.add('site');
     setHide('site');
     touchSite();
+    gestures();
+    if (kind) setTimeout(function () { if (siteMode && !openSiteMenu(kind)) tellParentOpen(kind); }, 350);
   }
-  function touchSite() { clearTimeout(siteTimer); if (siteMode) siteTimer = setTimeout(exitSite, 8000); }
+  function touchSite() { clearTimeout(siteTimer); if (siteMode) siteTimer = setTimeout(exitSite, 10000); }
   function exitSite() {
     siteMode = false;
     clearTimeout(siteTimer);
     ui.layer.classList.remove('site');
     setHide('on');
     setVisible(true);
+    gestures();
+  }
+
+  function tellParentOpen(kind) {
+    if (root.parent !== root) { try { root.parent.postMessage({ __movyHud: 'open', kind: String(kind) }, '*'); } catch (e) { /* detached */ } }
+  }
+
+  /** Presses the site's own control for this kind of menu in this document; false when there is none on screen. */
+  function openSiteMenu(kind) {
+    var area = video || relayFrame;
+    var ar = area && area.isConnected ? area.getBoundingClientRect() : null;
+    var list = doc.querySelectorAll(INTERACTIVE), best = null, bestOver = false;
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (el === host || el.closest('[data-movy-hud]')) continue;
+      var r = el.getBoundingClientRect();
+      if (!(r.width > 0 && r.height > 0)) continue;
+      var txt = [el.getAttribute('aria-label'), el.getAttribute('title'), el.getAttribute('data-tooltip'),
+        (el.textContent || '').trim().slice(0, 40), typeof el.className === 'string' ? el.className : '', el.id].join(' ');
+      if (!matchKind(txt, kind)) continue;
+      var over = !!ar && r.right > ar.left && r.left < ar.right && r.bottom > ar.top && r.top < ar.bottom;
+      if (!best || (over && !bestOver)) { best = el; bestOver = over; }
+    }
+    if (best) pointerClick(best);
+    return !!best;
   }
 
   // ---- candidate tracking ----
@@ -554,7 +789,10 @@
     setScrub(false);
     clearTimeout(siteTimer); clearTimeout(hideTimer);
     if (host && host.parentNode) host.parentNode.removeChild(host);
+    sheetKind = '';
+    if (ui.sheet) ui.sheet.classList.remove('on');
     setHide('off');
+    gestures(); // no video: swipes are free again
     stopPoll();
   }
 
@@ -565,12 +803,16 @@
     placeHost();
     setHide('on');
     ui.layer.classList.remove('site');
+    applySubSize();
     setVisible(false);
   }
 
   function evaluate() {
     var v = pick();
-    if (v === video) { if (v) placeHost(); return; }
+    if (v === video) {
+      if (v) { placeHost(); if (siteMode) markSubs(v); } // the hide scan (which marks subtitles) pauses in site mode
+      return;
+    }
     if (video) detach();
     if (v) { attach(v); startPoll(); }
   }
@@ -596,6 +838,7 @@
   /** For MainActivity's BACK key: true when the key was consumed (unlock / leave site mode). */
   root.__movyHud = {
     back: function () {
+      if (closeSheet()) { setVisible(true); return true; }
       if (locked) { setLocked(false); return true; }
       if (siteMode) { exitSite(); return true; }
       return false;

@@ -146,8 +146,9 @@ final class BrightnessLayout extends FrameLayout {
         switch (ev.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 dragging = false;
-                volumeMode = !tv && BrightnessMath.inVolumeZone(ev.getX(), ev.getY(), getWidth(), getHeight());
-                eligible = volumeMode || BrightnessMath.inZone(ev.getX(), ev.getY(), getWidth(), getHeight());
+                boolean free = tv || SwipeGate.allows(); // phone: off while the player's panel or the site's menu is open
+                volumeMode = free && !tv && BrightnessMath.inVolumeZone(ev.getX(), ev.getY(), getWidth(), getHeight());
+                eligible = free && (volumeMode || BrightnessMath.inZone(ev.getX(), ev.getY(), getWidth(), getHeight()));
                 downX = ev.getX();
                 downY = ev.getY();
                 break;

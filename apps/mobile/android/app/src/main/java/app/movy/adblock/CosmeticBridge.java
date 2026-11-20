@@ -48,6 +48,23 @@ public final class CosmeticBridge {
         return prefs == null || prefs.hudEnabled();
     }
 
+    /** playerhud.js: subtitle size step chosen in its Subtitles panel (0 small, 1 medium, 2 large). */
+    @JavascriptInterface
+    public int hudSubSize() {
+        return prefs == null ? 1 : prefs.hudSubSize();
+    }
+
+    @JavascriptInterface
+    public void setHudSubSize(int step) {
+        if (prefs != null) prefs.setHudSubSize(step);
+    }
+
+    /** playerhud.js: a panel, the site's menu or the lock is up, so the brightness / volume swipes must not fire. */
+    @JavascriptInterface
+    public void hudGestures(boolean blocked) {
+        app.movy.shell.SwipeGate.block(blocked);
+    }
+
     /** Hosts navguard.js treats as on-site: {"allow":[...],"auth":[...]}. */
     @JavascriptInterface
     public String navConfig() {
