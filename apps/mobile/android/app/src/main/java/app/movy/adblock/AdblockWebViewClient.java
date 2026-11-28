@@ -51,8 +51,12 @@ public class AdblockWebViewClient extends BridgeWebViewClient {
         this.stats = stats;
     }
 
+    /** Answered here, never on the network: the bundled design-system fonts for the player controls in site frames. */
+    public static final String FONT_HOST = "fonts.movy.invalid";
+
     @Override
     public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+        if (FONT_HOST.equals(request.getUrl().getHost())) return font(view, request.getUrl().getLastPathSegment());
         if (!request.isForMainFrame()) {
             WebResourceResponse rescued = app.movy.shell.DohRescue.intercept(request, cfg.debug);
             if (rescued != null) return rescued;
@@ -80,6 +84,20 @@ public class AdblockWebViewClient extends BridgeWebViewClient {
             if (cached != null) return cached;
         }
         return super.shouldInterceptRequest(view, request);
+    }
+
+    /** Geist / Geist Mono from assets/fonts, cross-origin readable and cached for a year; anything else is a 404. */
+    private static WebResourceResponse font(WebView view, String name) {
+        Map<String, String> h = new HashMap<>(CORS);
+        h.put("Cache-Control", "public, max-age=31536000, immutable");
+        if ("Geist.ttf".equals(name) || "GeistMono.ttf".equals(name)) {
+            try {
+                return new WebResourceResponse("font/ttf", null, 200, "OK", h, view.getContext().getAssets().open("fonts/" + name));
+            } catch (java.io.IOException e) {
+                // fall through: missing asset
+            }
+        }
+        return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", h, new ByteArrayInputStream(new byte[0]));
     }
 
     public void setShell(app.movy.shell.ShellInterceptor shell) {

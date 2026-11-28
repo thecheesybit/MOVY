@@ -32,7 +32,7 @@ final class IosViews {
         t.setTextSize(sp * Ui.textScale(c));
         t.setTextColor(color);
         t.setLetterSpacing(-0.01f);
-        t.setTypeface(Typeface.create(medium ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
+        t.setTypeface(Fonts.ui(medium));
         return t;
     }
 
@@ -149,7 +149,7 @@ final class IosViews {
             letter = s.monogram();
             mono.setColor(UiTokens.WHITE);
             mono.setTextAlign(Paint.Align.CENTER);
-            mono.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            mono.setTypeface(Fonts.sans(Fonts.SEMIBOLD));
             edge.setStyle(Paint.Style.STROKE);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         }

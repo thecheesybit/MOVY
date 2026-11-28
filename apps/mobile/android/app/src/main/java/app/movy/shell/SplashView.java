@@ -96,7 +96,7 @@ public final class SplashView extends FrameLayout {
         t.setTextSize(sp * Ui.textScale(c));
         t.setTextColor(color);
         t.setGravity(Gravity.CENTER);
-        t.setTypeface(bold ? Typeface.create("sans-serif-medium", Typeface.BOLD) : Typeface.create("sans-serif", Typeface.NORMAL));
+        t.setTypeface(Fonts.sans(bold ? Fonts.BOLD : Fonts.REGULAR));
         t.setLetterSpacing(bold ? 0.02f : 0f);
         return t;
     }

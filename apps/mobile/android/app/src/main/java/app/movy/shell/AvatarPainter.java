@@ -14,7 +14,7 @@ final class AvatarPainter {
     AvatarPainter() {
         letter.setColor(UiTokens.WHITE);
         letter.setTextAlign(Paint.Align.CENTER);
-        letter.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        letter.setTypeface(Fonts.sans(Fonts.BOLD));
     }
 
     void draw(Canvas c, float cx, float cy, float r, int accent, String initial) {

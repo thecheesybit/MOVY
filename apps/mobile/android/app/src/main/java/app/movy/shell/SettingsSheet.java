@@ -320,7 +320,7 @@ final class SettingsSheet extends FrameLayout implements SettingsModel.Actions, 
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(Ui.dp(activity, 32), Ui.dp(activity, sideCard ? 26 : 12), Ui.dp(activity, 14), Ui.dp(activity, 6));
         TextView t = IosViews.text(activity, title, 30, UiTokens.WHITE, false);
-        t.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
+        t.setTypeface(Fonts.sans(Fonts.BOLD));
         t.setAccessibilityHeading(true);
         row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView done = IosViews.text(activity, activity.getString(R.string.movy_done), 17, UiTokens.BLUE, true);

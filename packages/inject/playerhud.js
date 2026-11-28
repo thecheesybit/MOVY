@@ -152,7 +152,7 @@
     rim: 'inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.06)', lift: '0 24px 48px -16px rgba(0,0,0,.7)',
     projector: '#e5192e', glowP: '0 8px 32px -4px rgba(229,25,46,.55)', phosphor: '#d6ff3c', glowL: '0 0 28px rgba(214,255,60,.45)',
     line: 'rgba(255,255,255,.14)', spring: 'cubic-bezier(.3,1.5,.5,1)', out: 'cubic-bezier(.2,.8,.2,1)',
-    sans: '"Geist","Helvetica Neue",system-ui,sans-serif', mono: '"Geist Mono",ui-monospace,"Roboto Mono",monospace'
+    sans: '"Movy Geist","Geist","Helvetica Neue",system-ui,sans-serif', mono: '"Movy Geist Mono","Geist Mono",ui-monospace,"Roboto Mono",monospace'
   };
   var GLASS = 'background:' + MP.glass + ';-webkit-backdrop-filter:blur(40px) saturate(160%);backdrop-filter:blur(40px) saturate(160%);box-shadow:' + MP.rim + ';';
   var CSS = ':host{all:initial}' +
@@ -825,7 +825,20 @@
     stopPoll();
   }
 
+  // The app answers this address itself with the bundled Geist files (AdblockWebViewClient.FONT_HOST); nothing goes to the
+  // network. @font-face does not work inside a shadow root, so the faces are declared on the page under our own names.
+  var FONT_URL = 'https://fonts.movy.invalid/';
+  function installFonts() {
+    if (doc.getElementById('__movy_fonts')) return;
+    var s = doc.createElement('style');
+    s.id = '__movy_fonts';
+    s.textContent = '@font-face{font-family:"Movy Geist";src:url(' + FONT_URL + 'Geist.ttf) format("truetype");font-weight:100 900;font-display:swap}' +
+      '@font-face{font-family:"Movy Geist Mono";src:url(' + FONT_URL + 'GeistMono.ttf) format("truetype");font-weight:100 900;font-display:swap}';
+    (doc.head || doc.documentElement).appendChild(s);
+  }
+
   function attach(v) {
+    installFonts();
     if (!host) build();
     video = v;
     fit = 'contain';

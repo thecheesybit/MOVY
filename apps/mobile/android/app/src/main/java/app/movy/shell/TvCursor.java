@@ -259,7 +259,7 @@ final class TvCursor {
             text.setColor(UiTokens.WHITE);
             text.setTextSize(15f * u * 1.25f);
             text.setTextAlign(Paint.Align.CENTER);
-            text.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+            text.setTypeface(Fonts.sans(Fonts.SEMIBOLD));
             label = c.getString(R.string.movy_cursor_pill);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         }

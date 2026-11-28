@@ -48,7 +48,7 @@ final class TvChooserLayout {
         root.setClipToPadding(false);
 
         TextView title = IosViews.text(ctx, cfg.chooserTitle, dense ? 24 : 30, UiTokens.WHITE, false);
-        title.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        title.setTypeface(Fonts.sans(Fonts.BOLD));
         title.setGravity(Gravity.CENTER);
         title.setAccessibilityHeading(true);
         root.addView(title, new LinearLayout.LayoutParams(-2, -2));

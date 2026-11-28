@@ -126,7 +126,7 @@ final class StartView extends FrameLayout {
         t.setTextSize(sp);
         t.setTextColor(color);
         t.setGravity(Gravity.CENTER);
-        t.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
+        t.setTypeface(Fonts.sans(bold ? Fonts.BOLD : Fonts.REGULAR));
         return t;
     }
 
@@ -150,7 +150,7 @@ final class StartView extends FrameLayout {
         for (int i = 0; i < names.size(); i++) {
             boolean on = i == focused;
             names.get(i).setTextColor(on ? UiTokens.WHITE : UiTokens.LABEL_SECONDARY);
-            names.get(i).setTypeface(Typeface.create("sans-serif", on ? Typeface.BOLD : Typeface.NORMAL));
+            names.get(i).setTypeface(Fonts.sans(on ? Fonts.BOLD : Fonts.REGULAR));
         }
     }
 

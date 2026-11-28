@@ -69,7 +69,7 @@ final class TvDrawerView extends View {
         setClickable(false);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         stroke.setStyle(Paint.Style.STROKE);
-        text.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        text.setTypeface(Fonts.sans(Fonts.SEMIBOLD));
         anim.setDuration(ANIM_MS);
         anim.setInterpolator(new DecelerateInterpolator());
         anim.addUpdateListener(a -> {

@@ -125,7 +125,7 @@ public final class ChooserView extends FrameLayout {
         column.addView(new View(ctx), new LinearLayout.LayoutParams(1, 0, 1f)); // top spacer
 
         TextView title = IosViews.text(ctx, cfg.chooserTitle, 30, UiTokens.WHITE, false);
-        title.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
+        title.setTypeface(Fonts.sans(Fonts.BOLD));
         title.setAccessibilityHeading(true);
         column.addView(title, capped(0));
         if (animate) Ui.fadeIn(title, 60, Ui.dp(ctx, 10));

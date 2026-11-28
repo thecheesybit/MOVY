@@ -124,6 +124,7 @@ public class MainActivity extends BridgeActivity {
         RemoteApplier applier = new RemoteApplier(defaults, repo::config, repo::update, prefs::setLastGoodRemote,
                 line -> Log.i("MovyRemote", line));
         if (cfg.adblockEnabled) AdblockEngine.load(this); // background thread; never blocks startup
+        Fonts.init(getAssets()); // Geist (design system) before any native view is built
         super.onCreate(savedInstanceState);
         if (BuildConfig.MOVY_REMOTE) RemoteBackends.start(this, applier, BuildConfig.MOVY_REMOTE_PARAM, cfg.tv, cfg.debug, prefs.instanceId());
     }

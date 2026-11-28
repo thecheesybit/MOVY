@@ -70,7 +70,7 @@ final class WatchHistoryView extends FrameLayout {
         r.addView(t);
         String state = e.finished() ? "Watched" : e.percent() + "% · " + e.minutesLeft() + " min left";
         TextView s = IosViews.text(ctx, (source == null ? "" : source + " · ") + state, 15, UiTokens.LABEL_SECONDARY, false);
-        s.setTypeface(Typeface.DEFAULT);
+        s.setTypeface(Fonts.sans(Fonts.REGULAR));
         r.addView(s);
         r.setContentDescription(e.title + ", " + s.getText());
         r.setOnClickListener(v -> open.accept(e));

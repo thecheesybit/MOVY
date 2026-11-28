@@ -58,11 +58,11 @@ final class IslandPainter {
         label.setTextSize(labelSize);
         label.setTextAlign(Paint.Align.CENTER);
         label.setLetterSpacing(-0.01f);
-        label.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        label.setTypeface(Fonts.sans(Fonts.REGULAR));
         mono.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 18 * tvScale, dm));
         mono.setTextAlign(Paint.Align.CENTER);
         mono.setLetterSpacing(-0.01f);
-        mono.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        mono.setTypeface(Fonts.sans(Fonts.SEMIBOLD));
         mono.setColor(UiTokens.WHITE);
         monoBaseline = -(mono.ascent() + mono.descent()) / 2f;
         stroke.setStyle(Paint.Style.STROKE);
