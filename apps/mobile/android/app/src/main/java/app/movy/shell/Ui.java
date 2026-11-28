@@ -9,9 +9,9 @@ import android.view.View;
 final class Ui {
     static final int BLACK = 0xFF000000;
     static final int WHITE = 0xFFFFFFFF;
-    static final int MUTED = 0xFF8E8E93;
-    static final int CARD = 0xFF151517;
-    static final int CARD_STROKE = 0xFF2C2C2E;
+    static final int MUTED = UiTokens.MP_INK_MUTED;
+    static final int CARD = UiTokens.MP_SURFACE_RAISED;
+    static final int CARD_STROKE = UiTokens.MP_SURFACE_OVERLAY;
 
     private Ui() {}
 

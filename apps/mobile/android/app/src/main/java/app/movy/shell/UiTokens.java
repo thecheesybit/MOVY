@@ -7,30 +7,55 @@ package app.movy.shell;
 final class UiTokens {
     private UiTokens() {}
 
-    // ---- colours ----
-    static final int BLACK = 0xFF000000;
-    static final int WHITE = 0xFFFFFFFF;
-    static final int SURFACE = 0xFF1C1C1E;
-    static final int CARD = 0xFF2C2C2E;
-    static final int SEPARATOR = 0xFF38383A;
-    static final int LABEL_SECONDARY = 0xFF8E8E93;
-    static final int LABEL_ISLAND = 0xFFEBEBF5;
-    static final int HAIRLINE = 0x14FFFFFF;
-    static final int BLUE = 0xFF0A84FF;
-    static final int GREEN = 0xFF34C759;
-    static final int RED = 0xFFFF453A;
-    static final int SWITCH_OFF = 0xFF39393D;
-    static final int SCRIM = 0x59000000;
-    static final int HEALTH_UP = 0xFF30D158;
-    static final int HEALTH_SLOW = 0xFFFFD60A;
-    static final int HEALTH_DOWN = 0xFFFF453A;
-    static final int HEALTH_UNKNOWN = 0xFF8E8E93;
-    static final int BADGE_BLUE = 0xFF0A84FF;
-    static final int BADGE_GREEN = 0xFF30D158;
-    static final int BADGE_ORANGE = 0xFFFF9F0A;
-    static final int BADGE_PURPLE = 0xFFBF5AF2;
-    static final int BADGE_GREY = 0xFF8E8E93;
-    static final int BADGE_RED = 0xFFFF453A;
+    // ---- Movie Player design system, Theatre (dark) theme ----
+    // The screen is the light source: near-black grounds, one red (projector: play / live / selected), one lime
+    // (phosphor: progress / on / focus), ink for text, glass and rim for chrome. Names follow the system's tokens.json.
+    static final int MP_VOID = 0xFF050506;
+    static final int MP_SURFACE = 0xFF0B0B0E;
+    static final int MP_SURFACE_RAISED = 0xFF1A1A1F;
+    static final int MP_SURFACE_OVERLAY = 0xFF24242B;
+    static final int MP_GLASS_STRONG = 0xB81C1C22;      // rgba(28,28,34,0.72)
+    static final int MP_RIM = 0x1FFFFFFF;                // rgba(255,255,255,0.12)
+    static final int MP_LINE = 0x14FFFFFF;               // rgba(255,255,255,0.08)
+    static final int MP_INK = 0xFFF5F5F7;
+    static final int MP_INK_MUTED = 0xFFA1A1AA;
+    static final int MP_INK_FAINT = 0xFF8A8A94;
+    static final int MP_PROJECTOR = 0xFFE5192E;
+    static final int MP_PROJECTOR_TEXT = 0xFFFF4D5E;
+    static final int MP_PHOSPHOR = 0xFFD6FF3C;
+    static final int MP_MARQUEE = 0xFFFFFFFF;
+    static final int MP_FOCUS_RING = 0xFFD6FF3C;
+    static final int MP_POSITIVE = 0xFF5CC8FF;
+    static final int MP_WARNING = 0xFFFFB020;
+
+    // ---- colours: the shell's roles mapped onto the system ----
+    static final int BLACK = MP_VOID;
+    static final int WHITE = MP_INK;
+    static final int SURFACE = MP_SURFACE_RAISED;      // sheets and panels
+    static final int CARD = MP_SURFACE_OVERLAY;        // grouped rows inside a panel
+    static final int SEPARATOR = 0xFF2E2E36;           // line over surface-overlay, made opaque
+    static final int LABEL_SECONDARY = MP_INK_MUTED;
+    static final int LABEL_ISLAND = MP_INK;
+    static final int HAIRLINE = MP_RIM;
+    /** The accent of tappable text and primary buttons: marquee (white pill, black text), never iOS blue. */
+    static final int BLUE = MP_MARQUEE;
+    /** Switch on: the track floods phosphor. */
+    static final int GREEN = MP_PHOSPHOR;
+    static final int RED = MP_PROJECTOR_TEXT;
+    static final int SWITCH_OFF = MP_SURFACE_OVERLAY;
+    static final int SCRIM = 0x8C000000;
+    /** Positive is blue, never green, so it never relies on hue against red. Status always comes with a word. */
+    static final int HEALTH_UP = MP_POSITIVE;
+    static final int HEALTH_SLOW = MP_WARNING;
+    static final int HEALTH_DOWN = MP_PROJECTOR_TEXT;
+    static final int HEALTH_UNKNOWN = MP_INK_FAINT;
+    // Icons take text colour, never a hue: every settings badge is a raised square with an ink glyph.
+    static final int BADGE_BLUE = MP_SURFACE_OVERLAY;
+    static final int BADGE_GREEN = MP_SURFACE_OVERLAY;
+    static final int BADGE_ORANGE = MP_SURFACE_OVERLAY;
+    static final int BADGE_PURPLE = MP_SURFACE_OVERLAY;
+    static final int BADGE_GREY = MP_SURFACE_OVERLAY;
+    static final int BADGE_RED = MP_SURFACE_OVERLAY;
 
     // ---- Island geometry (dp) ----
     static final float CAPSULE_W = 7;
@@ -40,19 +65,19 @@ final class UiTokens {
     static final float ISLAND_W = 84;
     static final float ISLAND_CORNER = 30;
     static final float TILE = 44;
-    static final float TILE_CORNER = 11;
+    static final float TILE_CORNER = 10;   // radius-sm
     static final float BUBBLE = 44;
 
     // ---- panel geometry (dp) ----
     static final float PANEL_W = 420;
     static final float PANEL_MARGIN = 20;
-    static final float PANEL_CORNER = 28;
-    static final float GROUP_CORNER = 12;
+    static final float PANEL_CORNER = 24;  // radius-lg: glass panels
+    static final float GROUP_CORNER = 16;  // radius-md: cards inside a panel
     static final float ROW_MIN = 44;
     static final float BADGE = 29;
-    static final float BADGE_CORNER = 7;
+    static final float BADGE_CORNER = 6;   // radius-xs
     static final float SEPARATOR_INSET = 56;
-    static final float BUTTON_CORNER = 14;
+    static final float BUTTON_CORNER = 999; // radius-pill: every button is a pill
     static final float SWITCH_W = 51;
     static final float SWITCH_H = 31;
 
@@ -92,7 +117,7 @@ final class UiTokens {
     static final long BUBBLE_DELAY_MS = 70;
 
     /** Collapsed Island capsule on touch devices: red so it is noticed (blends to black as it expands). */
-    static final int ISLAND_IDLE = 0xFFE50914;
+    static final int ISLAND_IDLE = MP_PROJECTOR;
     /** Attention wiggle of the collapsed capsule (touch devices only). */
     static final long NUDGE_EVERY_MS = 10_000;
     static final long NUDGE_DURATION_MS = 520;

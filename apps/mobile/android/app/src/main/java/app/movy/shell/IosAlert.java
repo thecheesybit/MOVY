@@ -20,7 +20,7 @@ final class IosAlert extends FrameLayout {
     private IosAlert(Context ctx, String title, String message, String cancel, String confirm, boolean destructive,
                      Runnable onConfirm, boolean tv) {
         super(ctx);
-        setBackgroundColor(0x66000000);
+        setBackgroundColor(UiTokens.SCRIM);
         setClickable(true);
         setOnClickListener(v -> dismiss());
 

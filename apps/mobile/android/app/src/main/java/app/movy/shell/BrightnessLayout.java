@@ -250,7 +250,7 @@ final class BrightnessLayout extends FrameLayout {
             float h = getHeight();
             float r = w / 2f;
             box.set(0, 0, w, h);
-            fill.setColor(0xB3000000);
+            fill.setColor(UiTokens.MP_GLASS_STRONG); // glass-strong pill
             c.drawRoundRect(box, r, r, fill);
 
             // sun glyph
@@ -273,7 +273,7 @@ final class BrightnessLayout extends FrameLayout {
             float top = 44f * d;
             float bottom = h - 36f * d;
             bar.set(cx - bw / 2f, top, cx + bw / 2f, bottom);
-            fill.setColor(0x40FFFFFF);
+            fill.setColor(UiTokens.MP_LINE | 0x20000000); // empty level: line
             c.drawRoundRect(bar, bw / 2f, bw / 2f, fill);
             clip.reset();
             clip.addRoundRect(bar, bw / 2f, bw / 2f, Path.Direction.CW);
@@ -287,7 +287,7 @@ final class BrightnessLayout extends FrameLayout {
             // tick at 100%: above it the picture is boosted past the screen's own maximum
             if (!volume) {
                 float tick = bottom - (bottom - top) * BrightnessMath.fraction(1f, tv);
-                stroke.setColor(0xFF8E8E93);
+                stroke.setColor(UiTokens.MP_INK_FAINT);
                 stroke.setStrokeWidth(1.5f * d);
                 c.drawLine(cx - bw, tick, cx + bw, tick, stroke);
                 stroke.setStrokeWidth(2f * d);

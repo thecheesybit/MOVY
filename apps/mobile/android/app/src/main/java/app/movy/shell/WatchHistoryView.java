@@ -20,9 +20,9 @@ import java.util.function.Function;
  * (MainActivity routes BACK here). Works the same on every source, including those whose site has no history page.
  */
 final class WatchHistoryView extends FrameLayout {
-    private static final int BG = 0xF20F1014;
-    private static final int ROW = 0x14FFFFFF;
-    private static final int ROW_FOCUS = 0x33FFFFFF;
+    private static final int BG = 0xF20B0B0E; // surface
+    private static final int ROW = UiTokens.MP_SURFACE_RAISED;
+    private static final int ROW_FOCUS = UiTokens.MP_SURFACE_OVERLAY;
 
     private final LinearLayout list;
 
@@ -62,7 +62,7 @@ final class WatchHistoryView extends FrameLayout {
         r.setOrientation(LinearLayout.VERTICAL);
         int p = Ui.dp(ctx, 16);
         r.setPadding(p, Ui.dp(ctx, 12), p, Ui.dp(ctx, 12));
-        r.setBackground(Ui.rounded(ctx, ROW, 12, 0, 0));
+        r.setBackground(Ui.rounded(ctx, ROW, 16, UiTokens.MP_RIM, 1));
         r.setFocusable(true);
         r.setClickable(true);
         TextView t = IosViews.text(ctx, e.title, 20, UiTokens.WHITE, true);
@@ -75,7 +75,7 @@ final class WatchHistoryView extends FrameLayout {
         r.setContentDescription(e.title + ", " + s.getText());
         r.setOnClickListener(v -> open.accept(e));
         r.setOnFocusChangeListener((v, has) -> {
-            v.setBackground(Ui.rounded(ctx, has ? ROW_FOCUS : ROW, 12, 0, 0));
+            v.setBackground(Ui.rounded(ctx, has ? ROW_FOCUS : ROW, 16, has ? UiTokens.MP_FOCUS_RING : UiTokens.MP_RIM, has ? 2 : 1));
             v.animate().scaleX(has ? 1.02f : 1f).scaleY(has ? 1.02f : 1f).setDuration(150).start();
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);

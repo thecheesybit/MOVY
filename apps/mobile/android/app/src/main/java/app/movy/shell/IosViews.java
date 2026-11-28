@@ -22,7 +22,7 @@ import android.widget.TextView;
 
 /** View factory for the iOS-style panels (Settings, chooser, error panel). Colours and radii come from {@link UiTokens}. */
 final class IosViews {
-    static final int PRESSED = 0xFF3A3A3C;
+    static final int PRESSED = 0xFF2E2E36; // surface-overlay, pushed in
 
     private IosViews() {}
 
@@ -81,7 +81,7 @@ final class IosViews {
     static View badge(Context c, int color, int glyph) {
         int d = Ui.dp(c, UiTokens.BADGE);
         android.widget.FrameLayout f = new android.widget.FrameLayout(c);
-        f.setBackground(Ui.rounded(c, color, UiTokens.BADGE_CORNER, 0, 0));
+        f.setBackground(Ui.rounded(c, color, UiTokens.BADGE_CORNER, UiTokens.MP_RIM, 1)); // rim-lit square, ink glyph
         if (glyph != 0) {
             ImageView iv = new ImageView(c);
             iv.setImageResource(glyph);
@@ -128,7 +128,7 @@ final class IosViews {
         GradientDrawable ring = new GradientDrawable();
         ring.setColor(0x00000000);
         ring.setCornerRadius(Ui.dp(b.getContext(), UiTokens.BUTTON_CORNER));
-        ring.setStroke(Ui.dp(b.getContext(), 3), UiTokens.WHITE);
+        ring.setStroke(Ui.dp(b.getContext(), 2), UiTokens.MP_FOCUS_RING); // focus-ring, lime
         b.setBackground(new LayerDrawable(new Drawable[] {fill, ring}));
     }
 

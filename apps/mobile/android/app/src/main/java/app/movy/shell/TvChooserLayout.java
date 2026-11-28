@@ -110,7 +110,7 @@ final class TvChooserLayout {
         card.setFocusable(true);
         card.setClickable(true);
         card.setTag(s.id);
-        card.setBackground(TvFocus.ringBackground(ctx, UiTokens.SURFACE, 0xFF3A3A3C, 22));
+        card.setBackground(TvFocus.ringBackground(ctx, UiTokens.SURFACE, UiTokens.MP_SURFACE_OVERLAY, 24));
         LinearLayout col = new LinearLayout(ctx);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER);
@@ -154,7 +154,7 @@ final class TvChooserLayout {
         row.setPadding(Ui.dp(ctx, 22), Ui.dp(ctx, 12), Ui.dp(ctx, 22), Ui.dp(ctx, 12));
         row.setFocusable(true);
         row.setClickable(true);
-        row.setBackground(TvFocus.ringBackground(ctx, UiTokens.SURFACE, 0xFF3A3A3C, 16));
+        row.setBackground(TvFocus.ringBackground(ctx, UiTokens.SURFACE, UiTokens.MP_SURFACE_OVERLAY, 16));
         row.addView(IosViews.text(ctx, cfg.chooserAlways, 17, UiTokens.WHITE, false), new LinearLayout.LayoutParams(0, -2, 1f));
         row.addView(alwaysSwitch);
         row.setContentDescription(cfg.chooserAlways);

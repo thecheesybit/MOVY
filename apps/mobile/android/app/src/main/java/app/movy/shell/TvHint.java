@@ -26,7 +26,7 @@ final class TvHint {
         this.prefs = prefs;
         chip = IosViews.text(activity, activity.getString(R.string.movy_tv_hint_chip), 16, UiTokens.WHITE, true);
         chip.setPadding(Ui.dp(activity, 18), Ui.dp(activity, 9), Ui.dp(activity, 18), Ui.dp(activity, 9));
-        chip.setBackground(Ui.rounded(activity, 0xE6202022, 24, UiTokens.HAIRLINE, 1));
+        chip.setBackground(Ui.rounded(activity, UiTokens.MP_GLASS_STRONG | 0xE6000000, 999, UiTokens.MP_RIM, 1));
         chip.setFocusable(false);
         chip.setAlpha(0f);
         chip.setVisibility(android.view.View.GONE);

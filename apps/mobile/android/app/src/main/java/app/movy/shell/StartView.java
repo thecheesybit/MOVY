@@ -20,7 +20,7 @@ import java.util.List;
  * load for another source, OK opens at once. Names only, never URLs.
  */
 final class StartView extends FrameLayout {
-    static final int BACKGROUND = 0xFF0F1014;
+    static final int BACKGROUND = UiTokens.MP_SURFACE;
     private static final long FADE_MS = 200;
     private static final long LOAD_DEBOUNCE_MS = 250;
     private static final float FOCUS_SCALE = 1.1f;

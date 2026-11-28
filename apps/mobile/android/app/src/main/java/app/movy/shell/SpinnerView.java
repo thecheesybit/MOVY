@@ -10,7 +10,7 @@ import android.view.animation.LinearInterpolator;
 
 /** Thin rotating arc (our own design), 48dp by default. Animates only while attached. */
 public final class SpinnerView extends View {
-    public static final int RED = 0xFFE50914;
+    public static final int RED = UiTokens.MP_PROJECTOR;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF oval = new RectF();
     private final ValueAnimator spin = ValueAnimator.ofFloat(0f, 360f);

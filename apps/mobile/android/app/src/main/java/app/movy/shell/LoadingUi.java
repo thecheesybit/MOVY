@@ -65,7 +65,7 @@ public final class LoadingUi {
         spinner = new SpinnerView(activity);
         col.addView(spinner, new LinearLayout.LayoutParams(Ui.dp(activity, 48), Ui.dp(activity, 48)));
         caption = new TextView(activity);
-        caption.setTextColor(0xB3FFFFFF);
+        caption.setTextColor(UiTokens.MP_INK_MUTED);
         caption.setTextSize(16);
         caption.setGravity(Gravity.CENTER);
         caption.setVisibility(View.GONE);

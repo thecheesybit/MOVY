@@ -54,7 +54,7 @@ public final class SplashView extends FrameLayout {
         Ui.fadeIn(name, 160, Ui.dp(ctx, 6));
 
         if (!cfg.tagline.isEmpty()) {
-            TextView tag = text(ctx, cfg.tagline, 15, 0xFFB8B8BD, false);
+            TextView tag = text(ctx, cfg.tagline, 15, UiTokens.MP_INK_MUTED, false);
             LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
             tp.topMargin = Ui.dp(ctx, 6);
             center.addView(tag, tp);
@@ -67,7 +67,7 @@ public final class SplashView extends FrameLayout {
         sp.topMargin = Ui.dp(ctx, shortWindow ? 16 : 28);
         center.addView(spinner, sp);
 
-        status = text(ctx, "", 13, 0xFF8E8E93, false);
+        status = text(ctx, "", 13, UiTokens.MP_INK_FAINT, false);
         status.setVisibility(View.GONE);
         LinearLayout.LayoutParams stp = new LinearLayout.LayoutParams(-2, -2);
         stp.topMargin = Ui.dp(ctx, 12);
@@ -79,7 +79,7 @@ public final class SplashView extends FrameLayout {
         if (!cfg.credit.isEmpty()) foot.addView(text(ctx, ctx.getString(R.string.movy_splash_by, cfg.credit), 12, Ui.MUTED, false));
         String ver = ctx.getString(R.string.movy_version, versionName, build);
         if (showCfg && cfg.contentVersion > 0) ver += ctx.getString(R.string.movy_cfg_suffix, cfg.contentVersion);
-        foot.addView(text(ctx, ver, 11, 0xFF636366, false));
+        foot.addView(text(ctx, ver, 11, UiTokens.MP_INK_FAINT, false));
         LayoutParams fp = new LayoutParams(-1, -2, Gravity.BOTTOM);
         fp.bottomMargin = Ui.dp(ctx, 22);
         addView(foot, fp);

@@ -28,8 +28,8 @@ final class TvDrawerView extends View {
     private static final int LABEL_DP = 250;
     private static final int SOURCE_GAP_DP = 14;
     private static final int SOURCE_R_DP = 22;
-    private static final int GREY = 0xFF9A9CA6;
-    private static final int SCRIM = 0xF20F1014;
+    private static final int GREY = UiTokens.MP_INK_MUTED;
+    private static final int SCRIM = 0xF20B0B0E; // surface
 
     private final float d;
     private final int safeV;
@@ -47,7 +47,7 @@ final class TvDrawerView extends View {
     private List<Source> sources = Collections.emptyList();
     private List<CharSequence> labels = new ArrayList<>();
     private int currentSource = -1;
-    private int accent = 0xFFE50914;
+    private int accent = UiTokens.MP_PROJECTOR;
     private String currentId = "";
     private DrawerNav.Zone zone = DrawerNav.Zone.CLOSED;
     private int listIdx;
@@ -122,7 +122,7 @@ final class TvDrawerView extends View {
     protected void onSizeChanged(int w, int h, int ow, int oh) {
         super.onSizeChanged(w, h, ow, oh);
         // dark where the labels are, fading out at the right edge of the view (about 45 % of the screen)
-        scrimPaint.setShader(new LinearGradient(0, 0, w, 0, new int[] {SCRIM, 0xE00F1014, 0x000F1014}, new float[] {0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+        scrimPaint.setShader(new LinearGradient(0, 0, w, 0, new int[] {SCRIM, 0xE00B0B0E, 0x000B0B0E}, new float[] {0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
         stripPaint.setShader(new LinearGradient(0, 0, px(STRIP_DP + 14), 0, 0xB3000000, 0x00000000, Shader.TileMode.CLAMP));
         relayout();
     }

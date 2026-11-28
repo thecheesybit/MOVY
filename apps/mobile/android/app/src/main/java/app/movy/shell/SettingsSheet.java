@@ -305,7 +305,7 @@ final class SettingsSheet extends FrameLayout implements SettingsModel.Actions, 
     private View grabber() {
         FrameLayout f = new FrameLayout(activity);
         View g = new View(activity);
-        g.setBackground(Ui.rounded(activity, 0xFF48484A, 3, 0, 0));
+        g.setBackground(Ui.rounded(activity, UiTokens.MP_INK_FAINT, 3, 0, 0));
         f.addView(g, new LayoutParams(Ui.dp(activity, 36), Ui.dp(activity, 5), Gravity.CENTER_HORIZONTAL | Gravity.TOP));
         ((LayoutParams) g.getLayoutParams()).topMargin = Ui.dp(activity, 8);
         f.setMinimumHeight(Ui.dp(activity, 18));

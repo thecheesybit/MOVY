@@ -22,7 +22,7 @@ final class ListeningPill {
         int h = Ui.dp(c, 14);
         int v = Ui.dp(c, 8);
         view.setPadding(h * 2, v, h * 2, v);
-        view.setBackground(Ui.rounded(c, 0xF01C1C1E, 24, 0x33FFFFFF, 1));
+        view.setBackground(Ui.rounded(c, UiTokens.MP_GLASS_STRONG | 0xF0000000, 999, UiTokens.MP_RIM, 1));
         view.setCompoundDrawablePadding(Ui.dp(c, 8));
         view.setAlpha(0f);
         view.setVisibility(View.GONE);

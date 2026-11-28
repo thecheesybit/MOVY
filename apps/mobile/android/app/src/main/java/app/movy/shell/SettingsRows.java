@@ -122,7 +122,7 @@ final class SettingsRows {
         l.addView(IosViews.text(ctx, r.value, 17, UiTokens.LABEL_SECONDARY, false));
         ImageView chev = new ImageView(ctx);
         chev.setImageResource(R.drawable.ic_chevron);
-        chev.setColorFilter(0xFF636366);
+        chev.setColorFilter(UiTokens.MP_INK_FAINT);
         chev.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         l.addView(chev, new LinearLayout.LayoutParams(Ui.dp(ctx, 22), Ui.dp(ctx, 22)));
         tappable(l, r.onClick);

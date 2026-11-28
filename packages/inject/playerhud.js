@@ -144,35 +144,56 @@
   // Layout after VLC for Android: the picture stays clear; top right holds the few things a viewer picks during a film
   // (subtitles, servers, more), the bottom only the time line with lock (left) and aspect ratio (right). Choices open in a
   // side panel over the picture, one tap away, and close by tapping the picture.
+  // Look: the Movie Player design system (Theatre). Chrome is glass over the film (glass-strong + blur + rim light);
+  // projector red only on Play, phosphor lime only on progress and focus, marquee white for the chosen option;
+  // timecodes in mono, panel headings as tracked uppercase labels; every press sinks to 0.96 and springs back.
+  var MP = {
+    ink: '#f5f5f7', muted: '#a1a1aa', faint: '#8a8a94', glass: 'rgba(28,28,34,.72)', raised: '#1a1a1f', overlay: '#24242b',
+    rim: 'inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.06)', lift: '0 24px 48px -16px rgba(0,0,0,.7)',
+    projector: '#e5192e', glowP: '0 8px 32px -4px rgba(229,25,46,.55)', phosphor: '#d6ff3c', glowL: '0 0 28px rgba(214,255,60,.45)',
+    line: 'rgba(255,255,255,.14)', spring: 'cubic-bezier(.3,1.5,.5,1)', out: 'cubic-bezier(.2,.8,.2,1)',
+    sans: '"Geist","Helvetica Neue",system-ui,sans-serif', mono: '"Geist Mono",ui-monospace,"Roboto Mono",monospace'
+  };
+  var GLASS = 'background:' + MP.glass + ';-webkit-backdrop-filter:blur(40px) saturate(160%);backdrop-filter:blur(40px) saturate(160%);box-shadow:' + MP.rim + ';';
   var CSS = ':host{all:initial}' +
-    '.layer{position:fixed;left:0;top:0;right:0;bottom:0;touch-action:none;user-select:none;-webkit-user-select:none;font:600 14px/1.2 system-ui,sans-serif;color:#fff;-webkit-tap-highlight-color:transparent}' +
+    '.layer{position:fixed;left:0;top:0;right:0;bottom:0;touch-action:none;user-select:none;-webkit-user-select:none;font:600 15px/1.2 ' + MP.sans + ';color:' + MP.ink + ';-webkit-tap-highlight-color:transparent}' +
     '.layer.site{pointer-events:none}' +
-    '.fade{opacity:0;transition:opacity .15s;pointer-events:none}.fade.on{opacity:1}.fade.on [data-ctl]{pointer-events:auto}' +
-    '.shade{position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(transparent,rgba(0,0,0,.65))}' +
-    '.shadeT{position:absolute;left:0;right:0;top:0;height:28%;background:linear-gradient(rgba(0,0,0,.55),transparent)}' +
-    '.top{position:absolute;top:0;right:0;padding:8px 12px;display:flex;gap:6px;align-items:center}' +
-    '.center{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:center;align-items:center;gap:48px}' +
-    'button{all:unset;box-sizing:border-box;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;padding:6px}' +
-    'button.big{width:72px;height:72px;background:rgba(0,0,0,.5)}button.big svg{width:40px;height:40px}' +
-    'button.pill{border-radius:22px;padding:6px 12px;gap:6px;background:rgba(0,0,0,.35);font:600 13px/1 system-ui,sans-serif}' +
-    '.bottom{position:absolute;left:0;right:0;bottom:0;padding:0 16px 6px}' +
-    '.bar{display:flex;align-items:center;gap:10px}.bar span{min-width:44px;text-align:center;font-variant-numeric:tabular-nums}' +
+    '.fade{opacity:0;transition:opacity .24s ' + MP.out + ';pointer-events:none}.fade.on{opacity:1}.fade.on [data-ctl]{pointer-events:auto}' +
+    '.shade{position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(transparent,rgba(0,0,0,.72))}' +
+    '.shadeT{position:absolute;left:0;right:0;top:0;height:30%;background:linear-gradient(rgba(0,0,0,.6),transparent)}' +
+    '.top{position:absolute;top:0;right:0;padding:10px 14px;display:flex;gap:8px;align-items:center}' +
+    '.center{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:center;align-items:center;gap:44px}' +
+    'button{all:unset;box-sizing:border-box;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:999px;cursor:pointer;padding:6px;color:' + MP.ink + '}' +
+    '[data-ctl]{transition:scale .16s ' + MP.spring + ',box-shadow .16s,background-color .16s}[data-ctl]:not(.track):active{scale:.96;transition-duration:.09s}' +
+    'button:focus-visible,.opt:focus-visible,.chip:focus-visible{outline:2px solid ' + MP.phosphor + ';outline-offset:2px}' +
+    'button.key{width:52px;height:52px;' + GLASS + '}' +
+    'button.big{width:72px;height:72px;background:' + MP.projector + ';box-shadow:' + MP.glowP + ',inset 0 1px 0 rgba(255,255,255,.25)}button.big svg{width:36px;height:36px}' +
+    'button.pill{height:40px;min-height:40px;padding:0 14px 0 12px;gap:8px;' + GLASS + 'font:600 14px/1 ' + MP.sans + '}' +
+    'button.round{width:40px;height:40px;min-height:40px;' + GLASS + '}' +
+    '.bottom{position:absolute;left:0;right:0;bottom:0;padding:0 18px 8px}' +
+    '.bar{display:flex;align-items:center;gap:12px}' +
+    '.bar span{min-width:52px;text-align:center;font:500 13px/16px ' + MP.mono + ';font-variant-numeric:tabular-nums;color:' + MP.muted + '}' +
+    '.bar span:first-child{color:' + MP.ink + '}' +
     '.track{position:relative;flex:1;height:40px;touch-action:none}' +
-    '.rail{position:absolute;left:0;right:0;top:18px;height:4px;border-radius:2px;background:rgba(255,255,255,.3)}' +
-    '.buf,.cur{position:absolute;left:0;top:0;bottom:0;border-radius:2px;width:0}.buf{background:rgba(255,255,255,.45)}.cur{background:#ff8800}' +
-    '.knob{position:absolute;top:12px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#ff8800}' +
+    '.rail{position:absolute;left:0;right:0;top:18px;height:4px;border-radius:999px;background:' + MP.line + ';transition:height .16s ' + MP.out + ',top .16s ' + MP.out + '}' +
+    '.track.drag .rail{top:16px;height:8px}' +
+    '.buf,.cur{position:absolute;left:0;top:0;bottom:0;border-radius:999px;width:0}.buf{background:rgba(255,255,255,.22)}.cur{background:' + MP.phosphor + ';box-shadow:' + MP.glowL + '}' +
+    '.knob{position:absolute;top:12px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:' + MP.phosphor + ';box-shadow:' + MP.glowL + ';transition:scale .16s ' + MP.spring + '}' +
+    '.track.drag .knob{scale:1.3}' +
     '.row{display:flex;justify-content:space-between;align-items:center}' +
-    '.label{position:absolute;left:50%;top:22%;transform:translateX(-50%);padding:8px 14px;border-radius:8px;background:rgba(0,0,0,.7);font-size:20px;opacity:0;transition:opacity .15s;pointer-events:none}.label.on{opacity:1}' +
-    '.unlock{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(0,0,0,.6);border-radius:24px;padding:10px 18px;opacity:0;pointer-events:none;transition:opacity .15s}.unlock.on{opacity:1;pointer-events:auto}' +
-    '.done{position:absolute;left:50%;transform:translateX(-50%);top:10px;background:rgba(0,0,0,.75);border-radius:20px;padding:9px 16px;display:none;pointer-events:auto}.layer.site .done{display:block}' +
-    '.sheet{position:absolute;top:0;right:0;bottom:0;width:min(340px,48vw);background:rgba(18,18,20,.94);transform:translateX(100%);transition:transform .18s ease-out;overflow-y:auto;touch-action:pan-y;padding:14px 16px 20px;box-sizing:border-box}' +
-    '.sheet.on{transform:none}' +
-    '.sheet h3{margin:14px 0 6px;font:700 12px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.55)}.sheet h3:first-child{margin-top:4px}' +
-    '.opt{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 10px;border-radius:10px;font:500 15px/1.2 system-ui,sans-serif}' +
-    '.opt.on{background:rgba(255,136,0,.18);color:#ffb15c}.opt.on::after{content:"\\2713";margin-left:8px}' +
-    '.opt .sub{display:block;font-size:12px;color:rgba(255,255,255,.55);margin-top:2px}' +
-    '.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{min-width:52px;min-height:40px;padding:0 12px;border-radius:20px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font:600 14px/1 system-ui,sans-serif}' +
-    '.chip.on{background:#ff8800;color:#000}';
+    '.label{position:absolute;left:50%;top:20%;transform:translateX(-50%);padding:10px 18px;border-radius:999px;' + GLASS + 'font:600 20px/1 ' + MP.mono + ';font-variant-numeric:tabular-nums;opacity:0;transition:opacity .16s;pointer-events:none}.label.on{opacity:1}' +
+    '.unlock{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);border-radius:999px;padding:12px 20px;' + GLASS + 'opacity:0;pointer-events:none;transition:opacity .16s}.unlock.on{opacity:1;pointer-events:auto}' +
+    '.done{position:absolute;left:50%;transform:translateX(-50%);top:12px;background:#fff;color:#0b0b0e;border-radius:999px;padding:11px 20px;font:600 15px/1 ' + MP.sans + ';box-shadow:' + MP.lift + ';display:none;pointer-events:auto}.layer.site .done{display:block}' +
+    '.sheet{position:absolute;top:10px;right:10px;bottom:10px;width:min(340px,48vw);border-radius:24px;' + GLASS + 'background:rgba(20,20,25,.84);box-shadow:' + MP.rim + ',' + MP.lift + ';transform:translateX(calc(100% + 16px));transition:transform .24s ' + MP.out + ';overflow-y:auto;touch-action:pan-y;padding:16px 16px 20px;box-sizing:border-box}' +
+    '.sheet.on{transform:none}.sheet{scrollbar-width:none}.sheet::-webkit-scrollbar{display:none}' +
+    '.sheet h3{margin:18px 4px 8px;font:600 11px/14px ' + MP.sans + ';letter-spacing:.08em;text-transform:uppercase;color:' + MP.faint + '}.sheet h3:first-child{margin-top:4px}' +
+    '.opt{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 14px;border-radius:16px;font:500 15px/20px ' + MP.sans + '}' +
+    '.opt+.opt{margin-top:4px}.opt:active{background:rgba(255,255,255,.06)}' +
+    '.opt.on{background:#fff;color:#0b0b0e}.opt.on::after{content:"\\2713";margin-left:8px}.opt.on .sub{color:#3a3a40}' +
+    '.opt .sub{display:block;font:400 13px/18px ' + MP.sans + ';color:' + MP.muted + ';margin-top:2px}' +
+    '.chips{display:flex;flex-wrap:wrap;gap:8px}' +
+    '.chip{min-width:56px;min-height:40px;padding:0 14px;border-radius:999px;background:' + MP.overlay + ';box-shadow:' + MP.rim + ';display:flex;align-items:center;justify-content:center;font:600 14px/1 ' + MP.sans + '}' +
+    '.chip.on{background:#fff;color:#0b0b0e;box-shadow:none}';
 
   function mk(tag, cls, parent, html) {
     var e = doc.createElement(tag);
@@ -203,11 +224,11 @@
     var top = mk('div', 'top', fade);
     btn(top, 'tracks', svg(ICON.cc, 22) + '<span>Subtitles</span>', 'pill');
     btn(top, 'servers', svg(ICON.servers, 20) + '<span>Servers</span>', 'pill');
-    btn(top, 'more', svg(ICON.more, 24));
+    btn(top, 'more', svg(ICON.more, 22), 'round');
     var center = mk('div', 'center', fade);
-    btn(center, 'back', svg(ICON.back10, 28));
+    btn(center, 'back', svg(ICON.back10, 26), 'key');
     ui.play = btn(center, 'play', svg(ICON.play), 'big');
-    btn(center, 'fwd', svg(ICON.fwd10, 28));
+    btn(center, 'fwd', svg(ICON.fwd10, 26), 'key');
     var bottom = mk('div', 'bottom', fade);
     var bar = mk('div', 'bar', bottom);
     ui.cur = mk('span', '', bar, '0:00');
@@ -220,8 +241,8 @@
     ui.dur = mk('span', '', bar, '0:00');
     ui.dur.setAttribute('data-ctl', 'dur');
     var row = mk('div', 'row', bottom);
-    btn(row, 'lock', svg(ICON.lock, 24));
-    ui.fit = btn(row, 'fit', svg(ICON.fit, 24));
+    btn(row, 'lock', svg(ICON.lock, 20), 'round');
+    ui.fit = btn(row, 'fit', svg(ICON.fit, 20), 'round');
     ui.unlock = mk('div', 'unlock', layer, 'Tap to unlock');
     ui.unlock.setAttribute('data-ctl', 'unlock');
     ui.done = mk('div', 'done', layer, '✓ Done');
@@ -289,6 +310,7 @@
     clearTimeout(hideTimer);
     visible = false;
     ui.fade.classList.remove('on'); // like VLC: the controls step back while a panel is open
+    doc.documentElement.classList.remove('movy-hud-shown');
     lastTap = null;
     gestures();
   }
@@ -314,6 +336,7 @@
     visible = on;
     clearTimeout(hideTimer);
     ui.fade.classList.toggle('on', on && !locked);
+    doc.documentElement.classList.toggle('movy-hud-shown', on && !locked); // subtitles step up above the time line
     if (on) {
       draw();
       if (video && !video.paused && !scrubbing) hideTimer = setTimeout(function () { setVisible(false); }, 4000);
@@ -367,7 +390,11 @@
     return null;
   }
 
-  function setScrub(on) { scrubbing = on; root.__movyHudScrub = on; }
+  function setScrub(on) {
+    scrubbing = on;
+    root.__movyHudScrub = on;
+    if (ui.track) ui.track.classList.toggle('drag', on); // the rail thickens and the knob grows while held
+  }
 
   function wire(layer) {
     ['click', 'dblclick', 'contextmenu', 'mousedown', 'touchstart'].forEach(function (t) {
@@ -532,7 +559,9 @@
     }
     var f = subFont(subSize);
     subStyle.textContent = '::cue{font-size:' + f + '!important;line-height:1.25!important}\n' +
-      '[' + SUBMARK + '],[' + SUBMARK + '] *{font-size:' + f + '!important;line-height:1.25!important}';
+      '[' + SUBMARK + '],[' + SUBMARK + '] *{font-size:' + f + '!important;line-height:1.25!important}\n' +
+      '[' + SUBMARK + ']{transition:translate .24s cubic-bezier(.2,.8,.2,1)}\n' +
+      'html.movy-hud-shown [' + SUBMARK + ']{translate:0 -72px!important}';
   }
 
   /** Marks the site's subtitle boxes drawn over the picture (text only, no controls) so the size applies to them. */

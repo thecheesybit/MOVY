@@ -255,7 +255,7 @@ final class TvCursor {
             edge.setColor(UiTokens.BLACK);
             edge.setStrokeWidth(2f * u);
             edge.setStrokeJoin(Paint.Join.ROUND);
-            pill.setColor(0xE6202022);
+            pill.setColor(UiTokens.MP_GLASS_STRONG | 0xE6000000);
             text.setColor(UiTokens.WHITE);
             text.setTextSize(15f * u * 1.25f);
             text.setTextAlign(Paint.Align.CENTER);
@@ -299,7 +299,7 @@ final class TvCursor {
             if (pulse > 0f) {
                 Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
                 ring.setStyle(Paint.Style.STROKE);
-                ring.setColor(0xFF0A84FF);
+                ring.setColor(UiTokens.MP_FOCUS_RING);
                 ring.setStrokeWidth(3f * u);
                 ring.setAlpha((int) (255 * pulse));
                 c.drawCircle(0, 0, (1f - pulse) * 40f * u + 6f * u, ring);
